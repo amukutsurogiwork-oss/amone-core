@@ -246,3 +246,15 @@ test("the ledger's intended custom instructions are the ones in docs/deployed (s
   }
   assert.ok(!fs.existsSync(path.join(root, "docs/custom-instructions")), "one canonical place only");
 });
+
+// 2026-11-29 よしひろさん「両方とも案の通りに」: モネ指示 第2版。1通 4,500字の上限をなくし、見に行くのは15分のあと30分にもう1回。
+test("Monet instruction v2: no 4,500-character mail limit, look again once at 30 minutes, ends with its v2 marker", () => {
+  const doc = fs.readFileSync(path.join(root, "docs/deployed/monet-custom-instructions.md"), "utf8");
+  const a = doc.indexOf("```") + 3, b = doc.indexOf("```", a);
+  const t = doc.slice(a, b).trim();
+  assert.ok(t.endsWith("【モネ指示の終わり 第2版】"));
+  assert.ok(t.slice(0, 200).includes("【モネ指示の終わり 第2版】"));
+  assert.ok(!t.includes("4,500字"));
+  assert.ok(t.includes("・答え待ちのメールは AMONE 全体で1通だけ。照合札は照合のためだけに使い、GitHub やチャットに書かない。"));
+  assert.ok(t.includes("・送った1分後から1分ごとに答えを見に行き、15分で一度やめ、30分にもう1回だけ見る。"));
+});
