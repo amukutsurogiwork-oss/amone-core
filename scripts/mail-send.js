@@ -12,6 +12,10 @@ const VERSION = 1;
 // What the Chat may read in one go is about 5,000 characters (measured 2026-11-15); the mail stays at 90%.
 // The iPhone automation starts on this subject (from Monet's address only).
 const MAIL_SUBJECT = "AMONE-TEST-RETURN";
+// 直接返信方式 (2026-11-28、よしひろさん・アムの移行案): アムが答えを Gmail で直接モネに送るときの件名。
+// 受付の件名を含まない (iPhone の受付が部分一致で、もう一度起動しないように)。
+const ANSWER_SUBJECT_DIRECT = "AMONE-DIRECT-ANSWER";
+const DIRECT_VERSION = 2;
 
 const first = (b) => String(b || "").replace(/^﻿/, "").split(/\r?\n/)[0].trim();
 const fields = (line) => {
@@ -29,7 +33,8 @@ const tokenLine = (token) => `⟦AMONE-TOKEN ${token}⟧`;
 const endOfAnswer = (request, round) => `【回答おわり request=${request} round=${round}】`;
 
 // readFile(path, sha) returns the file's text at that commit. Returns { ok, subject, body, chars, send, sendHead } or { ok: false, reason }.
-function buildMail(comments, readFile, token) {
+function buildMail(comments, readFile, token, opts = {}) {
+  const direct = Boolean(opts.direct);
   if (!/^[0-9a-f]{32}$/.test(String(token))) throw new Error("照合札は 32 字の16進数です (mail-route.js newToken)");
   comments = (comments || []).filter((c) => !c.user || c.user.login === OWNER);
   const plan = planSend(comments);
@@ -48,9 +53,10 @@ function buildMail(comments, readFile, token) {
   const limit = specified ? limitOf(comments, id) : "なし";
 
   const out = [
-    `【AMONE相談 v${VERSION} request=${id} round=${round} source=${source} parts=${n} limit=${limit}】`,
+    `【AMONE相談 v${direct ? DIRECT_VERSION : VERSION} request=${id} round=${round} source=${source} parts=${n} limit=${limit}】`,
     "アムへ。モネからの相談です。GitHub は見に行かず、このメールの中身だけで答えてください。",
     `前の回と資料があれば先に読み、【相談本文】に日本語で答えてください。${specified ? `${limit}字以内で答えてください。` : "字数の指定はありません。問いに必要な長さで、結論から答えてください。"}答えの最後の行は「${endOfAnswer(id, round)}」にしてください。`,
+    ...(direct ? [`答えは、件名「${ANSWER_SUBJECT_DIRECT}」で、モネの Gmail へ新しいメールとして送ってください (引用や署名を付けず)。本文の1行目は、このメールの1行目の照合札の行をそのまま書き、2行目から答え、最後の行は上の終わりの行にしてください。照合札は照合のためだけのもので、権限や承認ではありません。`] : []),
     "【相談本文】", stripFooter(src.body),
   ];
   if (round > 1) {
@@ -103,8 +109,10 @@ const sendBody = (head) => `${head}\nモネが通常Chatへ、この相談をメ
 //   release                     free the slot without an answer ([MONE-SEND] status=release)
 // --dry-run posts nothing. Nothing is retried automatically.
 function cli(argv, deps, log = console.log) {
-  const args = argv.filter((a) => a !== "--dry-run");
-  const dry = args.length !== argv.length;
+  const dry = argv.includes("--dry-run");
+  const direct = argv.includes("--direct");
+  const fromArg = (argv.find((a) => a.startsWith("--from=")) || "").slice("--from=".length);
+  const args = argv.filter((a) => !a.startsWith("--"));
   const [cmd, file, kind] = args;
   const ng = (r) => { log("NG: " + r); return 1; };
   const { openSend, planRecord, recordBody } = require("./mail-route");
@@ -114,7 +122,7 @@ function cli(argv, deps, log = console.log) {
   // recorded (Codex on PR #118): send needs room for both, record for its one.
   const full = (need) => comments.length + need > 200 ? "スレッドのコメントが 200 件に届きます。投稿せずに止まります。新しいスレッドへ引っ越してください" : null;
   if (cmd === "send" && file) {
-    const m = buildMail(comments, deps.readFile, deps.newToken());
+    const m = buildMail(comments, deps.readFile, deps.newToken(), { direct });
     if (!m.ok) return ng(m.reason);
     if (full(2)) return ng(full(2));
     deps.write(file, m.body);
@@ -126,6 +134,12 @@ function cli(argv, deps, log = console.log) {
   if (cmd === "record" && file && ["html", "text"].includes(kind)) {
     const open = openSend(comments);
     if (!open) return ng("答え待ちのメールがありません。記録しません");
+    // 直接返信方式では、返信元を確かめる。一覧は GitHub に書かない (環境変数 AMONE_ANSWER_FROM、カンマ区切り)。
+    if (fromArg) {
+      const allowed = (deps.allowedFrom ? deps.allowedFrom() : []).map((a) => a.trim().toLowerCase()).filter(Boolean);
+      if (!allowed.length) return ng("返信元の一覧がありません (AMONE_ANSWER_FROM)。記録しません");
+      if (!allowed.includes(fromArg.trim().toLowerCase())) return ng("知らない返信元からのメールです。記録しません");
+    }
     const { normalizeReply } = require("./mail-reply");
     const r = normalizeReply(deps.read(file), kind);
     if (!r.ok) return ng(r.reason);
@@ -148,7 +162,7 @@ function cli(argv, deps, log = console.log) {
     log(`RELEASED request=${open.request} round=${open.round}`);
     return 0;
   }
-  log("使い方: node scripts/mail-send.js send <出力ファイル> | record <返信ファイル> html|text | release  [--dry-run]");
+  log("使い方: node scripts/mail-send.js send <出力ファイル> [--direct] | record <返信ファイル> html|text [--from=<返信元>] | release  [--dry-run]");
   return 1;
 }
 
@@ -169,6 +183,7 @@ function realDeps() {
       fs.writeFileSync(f, t);
     },
     read: (f) => fs.readFileSync(f, "utf8"),
+    allowedFrom: () => String(process.env.AMONE_ANSWER_FROM || "").split(","),
     post: (body) => {
       const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mail-")), "body.md");
       fs.writeFileSync(f, body);
@@ -183,4 +198,4 @@ if (require.main === module) {
   process.exit(code);
 }
 
-module.exports = { buildMail, parseReply, stripFooter, cli, MAIL_SUBJECT, VERSION };
+module.exports = { buildMail, parseReply, stripFooter, cli, MAIL_SUBJECT, ANSWER_SUBJECT_DIRECT, VERSION, DIRECT_VERSION };
