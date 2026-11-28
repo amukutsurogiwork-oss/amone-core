@@ -24,6 +24,11 @@ test("CLAUDE.md says get_thread can lag too, so look again before cancelling (20
   assert.ok(t.includes("get_thread で開いても、見えるのが遅れることがある"));
   assert.ok(t.includes("取り消す前・枠を空ける前に、もう一度スレッドを開き直す"));
 });
+test("CLAUDE.md 17 is the direct-answer route: --direct, AMONE-DIRECT-ANSWER, search including sent, 1 min to 15 min then once at 30 (2026-11-29)", () => {
+  const t = read("CLAUDE.md");
+  for (const w of ["send <ファイル> --direct", "AMONE-DIRECT-ANSWER", "送信済みも含めて", "30分に1回だけ", "--from="]) assert.ok(t.includes(w), `CLAUDE.md must mention ${w}`);
+  assert.ok(!t.includes("-in:sent"));
+});
 test("the numbers in CLAUDE.md are the ones the code and tests enforce", () => {
   assert.match(read("scripts/post.js"), /const MAX_READ_CHARS = 8000;/);
   assert.ok(!/MAX_THREAD_CHARS/.test(read("scripts/post.js")));
