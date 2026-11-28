@@ -258,3 +258,10 @@ test("Monet instruction v2: no 4,500-character mail limit, look again once at 30
   assert.ok(t.includes("・答え待ちのメールは AMONE 全体で1通だけ。照合札は照合のためだけに使い、GitHub やチャットに書かない。"));
   assert.ok(t.includes("・送った1分後から1分ごとに答えを見に行き、15分で一度やめ、30分にもう1回だけ見る。"));
 });
+test("Amu instruction v2 names no mail address: it sends to the connected Gmail account itself (2026-11-29)", () => {
+  const doc = fs.readFileSync(path.join(root, "docs/deployed/amu-custom-instructions.md"), "utf8");
+  const a = doc.indexOf("```") + 3, b = doc.indexOf("```", a);
+  const t = doc.slice(a, b);
+  assert.ok(t.includes("接続しているGmailアカウントと同じアドレス"));
+  assert.ok(!/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && !t.includes("ここにモネのGmailの宛先を書く"));
+});
