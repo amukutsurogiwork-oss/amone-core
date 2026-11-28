@@ -162,3 +162,41 @@ test("send stops early enough that its record still fits in the thread", () => {
   assert.equal(cli(["record", "reply", "text"], f2.deps, f2.log), 0);
   assert.equal(f2.deps.fetch().length, 200);
 });
+
+// 2026-11-28 直接返信方式 (よしひろさん・アムの移行案): アムが答えを Gmail で直接送る。切り替えは双方の準備ができてから。
+// 切り替えまでは今の形 (v1) のまま。--direct のときだけ新しい形 (v2) になる。
+test("direct mode: v2 mail tells Amu to send the answer herself with the token line first; the default mail is unchanged", () => {
+  const ask = [c(10, "[MONE-ASK] id=A lane=chat op=design round=1 status=open\n問い")];
+  const { ANSWER_SUBJECT_DIRECT } = require("../scripts/mail-send.js");
+  const d = buildMail(ask, () => "", TOKEN, { direct: true });
+  const lines = d.body.split("\n");
+  assert.equal(lines[0], `⟦AMONE-TOKEN ${TOKEN}⟧`);
+  assert.equal(lines[1], "【AMONE相談 v2 request=A round=1 source=10 parts=0 limit=なし】");
+  assert.ok(d.body.includes(`件名「${ANSWER_SUBJECT_DIRECT}」`));
+  assert.ok(d.body.includes("1行目の照合札の行をそのまま"));
+  assert.ok(d.body.includes("照合のためだけ"));
+  assert.ok(d.body.includes("引用や署名を付けず"));
+  const old = buildMail(ask, () => "", TOKEN);
+  assert.ok(old.body.split("\n")[1].includes(" v1 "));
+  assert.ok(!old.body.includes(ANSWER_SUBJECT_DIRECT));
+});
+test("the direct answer subject does not contain the request subject (no restart by a partial match), nor the reverse", () => {
+  const { ANSWER_SUBJECT_DIRECT, MAIL_SUBJECT } = require("../scripts/mail-send.js");
+  assert.equal(ANSWER_SUBJECT_DIRECT, "AMONE-DIRECT-ANSWER");
+  assert.ok(!ANSWER_SUBJECT_DIRECT.includes(MAIL_SUBJECT) && !MAIL_SUBJECT.includes(ANSWER_SUBJECT_DIRECT));
+});
+test("send --direct writes the v2 mail; record --from accepts only a known sender (list kept outside GitHub)", () => {
+  const comments = [c(10, "[MONE-ASK] id=A lane=chat op=design round=1 status=open\n問い")];
+  const f = fake(comments, { reply: `⟦AMONE-TOKEN ${TOKEN}⟧\n答え\n【回答おわり request=A round=1】` });
+  assert.equal(cli(["send", "out", "--direct"], f.deps, f.log), 0);
+  assert.ok(f.written.out.split("\n")[1].includes(" v2 "));
+  f.deps.allowedFrom = () => ["ami@example.com"];
+  assert.equal(cli(["record", "reply", "text", "--from=other@example.com"], f.deps, f.log), 1);
+  assert.match(f.logs.pop(), /返信元/);
+  f.deps.allowedFrom = () => [];
+  assert.equal(cli(["record", "reply", "text", "--from=ami@example.com"], f.deps, f.log), 1);
+  assert.match(f.logs.pop(), /返信元の一覧/);
+  f.deps.allowedFrom = () => ["ami@example.com"];
+  assert.equal(cli(["record", "reply", "text", "--from=AMI@example.com"], f.deps, f.log), 0);
+  assert.ok(f.posted.pop().startsWith("[MONE-RECORD] request=A round=1"));
+});
