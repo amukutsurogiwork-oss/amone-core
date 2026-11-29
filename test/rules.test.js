@@ -41,3 +41,11 @@ test("the numbers in CLAUDE.md are the ones the code and tests enforce", () => {
   assert.match(read("test/instructions.test.js"), /const MAX_LAUNCH_CHARS = 500;/);
   assert.match(read("docs/amu-chat-instructions.md"), /800字以内/);
 });
+
+test("CLAUDE.md keeps the shared-note rule without its private location (2026-11-29)", () => {
+  const t = read("CLAUDE.md");
+  for (const w of ["AMONE 共有ノート", "AMONE-SHARED-NOTE", "阿吽の呼吸", "確定状態", "NOTE-TEST-2"]) {
+    assert.ok(t.includes(w), `CLAUDE.md must mention ${w}`);
+  }
+  assert.ok(!/docs\.google\.com|drive\.google\.com|@gmail\.com|@hotmail\.com/.test(t), "CLAUDE.md must not hold the note's URL or any address");
+});
