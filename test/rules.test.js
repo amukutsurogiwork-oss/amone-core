@@ -44,7 +44,7 @@ test("the numbers in CLAUDE.md are the ones the code and tests enforce", () => {
 
 test("CLAUDE.md keeps the shared-note rule without its private location (2026-11-29)", () => {
   const t = read("CLAUDE.md");
-  for (const w of ["AMONE 共有ノート", "AMONE-SHARED-NOTE", "阿吽の呼吸", "確定状態", "NOTE-TEST-2"]) {
+  for (const w of ["AMONE 共有ノート", "AMONE-SHARED-NOTE", "阿吽の呼吸", "確定状態", "NOTE-TEST-2", "僕がOK出したもの", "前提を共有する", "状態を混同しない"]) {
     assert.ok(t.includes(w), `CLAUDE.md must mention ${w}`);
   }
   assert.ok(!/docs\.google\.com|drive\.google\.com|@gmail\.com|@hotmail\.com/.test(t), "CLAUDE.md must not hold the note's URL or any address");
