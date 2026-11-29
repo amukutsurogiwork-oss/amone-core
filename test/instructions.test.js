@@ -249,16 +249,17 @@ test("the ledger's intended custom instructions are the ones in docs/deployed (s
   assert.ok(!fs.existsSync(path.join(root, "docs/custom-instructions")), "one canonical place only");
 });
 
-// 2026-11-29 よしひろさん「両方とも案の通りに」: モネ指示 第2版。1通 4,500字の上限をなくし、見に行くのは15分のあと30分にもう1回。
-test("Monet instruction v2: no 4,500-character mail limit, look again once at 30 minutes, ends with its v2 marker", () => {
+// 2026-11-29 よしひろさん「直そう」→「貼った」: モネ指示 第3版。答えはアムの合図で知り、見に行く予約は入れない。
+test("Monet instruction v3: answers come by Amu's ping, no polling reservations, ends with its v3 marker", () => {
   const doc = fs.readFileSync(path.join(root, "docs/deployed/monet-custom-instructions.md"), "utf8");
   const a = doc.indexOf("```") + 3, b = doc.indexOf("```", a);
   const t = doc.slice(a, b).trim();
-  assert.ok(t.endsWith("【モネ指示の終わり 第2版】"));
-  assert.ok(t.slice(0, 200).includes("【モネ指示の終わり 第2版】"));
+  assert.ok(t.endsWith("【モネ指示の終わり 第3版】"));
+  assert.ok(t.slice(0, 200).includes("【モネ指示の終わり 第3版】"));
   assert.ok(!t.includes("4,500字"));
   assert.ok(t.includes("・答え待ちのメールは AMONE 全体で1通だけ。照合札は照合のためだけに使い、GitHub やチャットに書かない。"));
-  assert.ok(t.includes("・送った1分後から1分ごとに答えを見に行き、15分で一度やめ、30分にもう1回だけ見る。"));
+  assert.ok(t.includes("・答えはアムの合図で知る。") && t.includes("答えを見に行く予約は入れない"));
+  assert.ok(!t.includes("1分ごとに答えを見に行き") && !t.includes("まだ動かないものとして扱う"));
 });
 test("Amu instruction v2 names no mail address: it sends to the connected Gmail account itself (2026-11-29)", () => {
   const doc = fs.readFileSync(path.join(root, "docs/deployed/amu-custom-instructions.md"), "utf8");
