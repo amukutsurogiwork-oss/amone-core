@@ -63,12 +63,13 @@ test("the Amu custom instruction is short and ends with its end marker", () => {
   assert.ok(a > 2 && b > a);
   const t = doc.slice(a, b).trim();
   assert.ok([...t].length <= MAX_INSTRUCTION_CHARS, `custom instruction is ${[...t].length} chars`);
-  // 2026-11-28: 第2版の案 (直接返信方式) が「意図した最新版」。貼られているのは第1版のまま (台帳)。
-  assert.ok(t.endsWith("【アム指示の終わり 第2版】"));
+  // 2026-11-29: 第3版 (共有ノートの継続許可を足した) を、よしひろさんが貼った。
+  assert.ok(t.endsWith("【アム指示の終わり 第3版】"));
+  assert.ok(t.includes("【共有ノート】よしひろの継続許可") && t.includes("消すことと、ほかの人への共有は、この許可に入らない"));
   assert.ok(t.includes("AMONE-DIRECT-ANSWER") && t.includes("照合のためだけ") && !t.includes("配送・照合札・GitHubへの記録は配送側が担当する"));
   // fail-closed: the pasted block itself must tell Amu to stop changing things when the end marker is missing (near its start)
   const head = t.slice(0, 200);
-  assert.ok(head.includes("【アム指示の終わり 第2版】") && head.includes("見えないとき") && head.includes("読み取りと報告だけ"));
+  assert.ok(head.includes("【アム指示の終わり 第3版】") && head.includes("見えないとき") && head.includes("読み取りと報告だけ"));
 });
 
 // Ledger: one row per target, all rows inside the table (rows once landed after the numbered rules and contradicted the table).
