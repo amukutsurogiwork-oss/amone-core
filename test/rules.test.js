@@ -51,3 +51,10 @@ test("CLAUDE.md keeps the shared-note rule without its private location (2026-11
   }
   assert.ok(!/docs\.google\.com|drive\.google\.com|@gmail\.com|@hotmail\.com/.test(t), "CLAUDE.md must not hold the note's URL or any address");
 });
+
+test("CLAUDE.md says Drive documents are fixed by Lia, not Monet (2026-12-04)", () => {
+  const t = read("CLAUDE.md");
+  for (const w of ["ドライブ関係は全部リアに直してもらうよう", "リアのメールボックス", "未処理", "モネは直接直さない"]) {
+    assert.ok(t.includes(w), `CLAUDE.md must mention ${w}`);
+  }
+});
