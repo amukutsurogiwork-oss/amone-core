@@ -58,3 +58,10 @@ test("CLAUDE.md says Drive documents are fixed by Lia, not Monet (2026-12-04)", 
     assert.ok(t.includes(w), `CLAUDE.md must mention ${w}`);
   }
 });
+
+test("CLAUDE.md says every conversation is saved to the AMANELIA log with the chat tool (2026-12-04)", () => {
+  const t = read("CLAUDE.md");
+  for (const w of ["毎回会話が終わる度に入れて欲しいね", "amanelia-log.js chat", "AMANELIA_GAS_URL", "送れたときだけ", "中身は見ない"]) {
+    assert.ok(t.includes(w), `CLAUDE.md must mention ${w}`);
+  }
+});
