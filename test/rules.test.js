@@ -7,12 +7,11 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
-test("CLAUDE.md keeps only the money rule and points to AMANELIA (2026-12-04 よしひろさん: お金関係以外は全部無くす)", () => {
+test("CLAUDE.md holds no rules, only a pointer to AMANELIA (2026-12-04 よしひろさん: モネのやつは全部消そうか)", () => {
   const t = read("CLAUDE.md");
-  for (const w of ["AMANELIA", "お金", "全面禁止", "新しいルールを作らない"]) {
-    assert.ok(t.includes(w), `CLAUDE.md must mention ${w}`);
-  }
-  assert.ok(t.length < 1500, "CLAUDE.md must stay thin");
+  assert.ok(t.includes("AMANELIA") && t.includes("決まりを書かない"));
+  assert.ok(t.length < 800, "CLAUDE.md must stay thin");
+  assert.ok(!/全面禁止|回避しない|やり直さない/.test(t), "no rules in CLAUDE.md");
   assert.ok(!/docs\.google\.com|drive\.google\.com|@gmail\.com|@hotmail\.com/.test(t), "CLAUDE.md must not hold a URL or address");
 });
 
