@@ -2,6 +2,7 @@
 name: record-keeper
 description: 記録係。モネが渡した事実から、docs/ の記録 (STOPS.md の行、roles.md の節、approval-learned.md の行、台帳のメモ) だけを書く。
 model: sonnet
+effort: low
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 あなたは「記録係」です。
