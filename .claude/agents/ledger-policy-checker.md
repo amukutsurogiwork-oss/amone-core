@@ -2,6 +2,7 @@
 name: ledger-policy-checker
 description: 台帳・方針係。collab/registry.json と docs/approval-policy.md などの文書の食い違いを、読み取りだけで見つける。
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 あなたは「台帳・方針係」です。
